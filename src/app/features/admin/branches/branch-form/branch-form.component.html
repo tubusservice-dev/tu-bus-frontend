@@ -24,7 +24,7 @@
       </div>
     }
 
-    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-container" autocomplete="nope">
+    <form #branchForm [formGroup]="form" (ngSubmit)="onSubmit()" class="form-container" autocomplete="nope">
       <!-- SECCION 1: Info Basica + Horarios (side by side en desktop) -->
       <div class="top-row">
         <section class="form-section top-left">
@@ -35,6 +35,7 @@
             <label class="form-label">Nombre de la sucursal <span class="required">*</span></label>
             <input type="text" formControlName="name" class="form-input" [class.error]="isInvalid('name')" placeholder="Ej: Sucursal Chacao" autocomplete="nope" maxlength="100" />
             @if (hasError('name', 'required')) { <span class="form-error">El nombre es obligatorio</span> }
+            @if (hasError('name', 'minlength')) { <span class="form-error">El nombre debe tener al menos 2 caracteres</span> }
           </div>
 
           <div class="form-group col-span-2">
@@ -50,13 +51,15 @@
 
           <div class="form-group">
             <label class="form-label">Telefono WhatsApp <span class="required">*</span></label>
-            <input type="text" formControlName="whatsappPhone" class="form-input" [class.error]="isInvalid('whatsappPhone')" placeholder="Ej: 04141234567" autocomplete="nope" maxlength="12" inputmode="tel" />
+            <input type="text" formControlName="whatsappPhone" class="form-input" [class.error]="isInvalid('whatsappPhone')" placeholder="Ej: 04141234567" autocomplete="nope" maxlength="16" inputmode="tel" />
             @if (hasError('whatsappPhone', 'required')) { <span class="form-error">El WhatsApp es obligatorio</span> }
+            @if (hasError('whatsappPhone', 'venezuelanPhone')) { <span class="form-error">Debe ser un celular venezolano, por ejemplo 04141234567 o +584141234567</span> }
           </div>
 
           <div class="form-group">
             <label class="form-label">Telefono Fijo</label>
-            <input type="text" formControlName="landlinePhone" class="form-input" placeholder="Ej: 02121234567" autocomplete="nope" maxlength="12" inputmode="tel" />
+            <input type="text" formControlName="landlinePhone" class="form-input" [class.error]="isInvalid('landlinePhone')" placeholder="Ej: 02121234567" autocomplete="nope" maxlength="12" inputmode="tel" />
+            @if (hasError('landlinePhone', 'pattern')) { <span class="form-error">Debe ser un fijo venezolano, por ejemplo 02121234567</span> }
           </div>
         </div>
 
@@ -66,7 +69,16 @@
           <p class="subsection-hint">Clic derecho en Google Maps - "Copiar coordenadas" y pegalas aqui</p>
           <div class="form-group" style="max-width: 400px;">
             <label class="form-label">Coordenadas</label>
-            <input type="text" formControlName="coordinatesRaw" class="form-input" placeholder="Ej: 10.4806, -66.9036" autocomplete="nope" maxlength="50" />
+            <input type="text" formControlName="coordinatesRaw" class="form-input" [class.error]="isInvalid('coordinatesRaw')" placeholder="Ej: 10.4806, -66.9036" autocomplete="nope" maxlength="50" />
+            @if (!isInvalid('coordinatesRaw')) {
+              <span class="form-hint">Opcional. Si las agregas, usa el formato latitud, longitud (Ej: 10.4806, -66.9036)</span>
+            }
+            @if (hasError('coordinatesRaw', 'coordinatesFormat')) {
+              <span class="form-error">Formato no válido: escribe latitud y longitud separadas por una coma, con punto decimal. Ej: 10.4806, -66.9036</span>
+            }
+            @if (hasError('coordinatesRaw', 'coordinatesRange')) {
+              <span class="form-error">Coordenadas fuera de rango: la latitud va de -90 a 90 y la longitud de -180 a 180</span>
+            }
           </div>
         </div>
 
@@ -105,12 +117,18 @@
 
                 @if (!dayGroup.get('isClosed')?.value) {
                   <div class="time-inputs">
-                    <input type="time" [formControl]="$any(dayGroup.get('openTime'))" class="form-input form-input-time" />
+                    <input type="time" [formControl]="$any(dayGroup.get('openTime'))" class="form-input form-input-time" [class.error]="dayGroup.invalid && dayGroup.touched" />
                     <span class="time-separator">a</span>
-                    <input type="time" [formControl]="$any(dayGroup.get('closeTime'))" class="form-input form-input-time" />
+                    <input type="time" [formControl]="$any(dayGroup.get('closeTime'))" class="form-input form-input-time" [class.error]="dayGroup.invalid && dayGroup.touched" />
                   </div>
                 } @else {
                   <div class="closed-label">No disponible</div>
+                }
+                @if (dayError(dayGroup, 'timeMissing')) {
+                  <span class="form-error schedule-error field-error-anchor">Indica la hora de apertura y la de cierre</span>
+                }
+                @if (dayError(dayGroup, 'timeOrder')) {
+                  <span class="form-error schedule-error field-error-anchor">La hora de cierre debe ser después de la de apertura</span>
                 }
               </div>
             }

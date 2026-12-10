@@ -1,5 +1,6 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { toVenezuelanE164 } from '../utils/phone.util';
+import { isWithinEarthRange, parseCoordinates } from '../utils/coordinates.util';
 
 // ==================== REGEX PATTERNS ====================
 
@@ -23,9 +24,6 @@ export const EMAIL_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 /** Venezuelan zip code: 4-5 digits */
 export const ZIPCODE_PATTERN = /^\d{4,5}$/;
-
-/** GPS coordinates: lat, lng */
-export const COORDINATES_PATTERN = /^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/;
 
 // ==================== MAX LENGTH CONSTANTS ====================
 
@@ -63,6 +61,39 @@ export function noNumbersValidator(control: AbstractControl): ValidationErrors |
 export function venezuelanPhoneValidator(control: AbstractControl): ValidationErrors | null {
   if (!control.value) return null;
   return toVenezuelanE164(control.value) ? null : { venezuelanPhone: true };
+}
+
+/**
+ * Like `Validators.required`, but text made only of spaces also counts as empty
+ * (the server trims it and would then refuse it). Reports the same `required` key.
+ */
+export function requiredTrimmedValidator(control: AbstractControl): ValidationErrors | null {
+  return String(control.value ?? '').trim() ? null : { required: true };
+}
+
+/**
+ * Like `Validators.minLength`, measured on the trimmed text so surrounding spaces
+ * do not pad a too-short value. Empty values are left to the required validator.
+ */
+export function trimmedMinLengthValidator(minLength: number): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const actualLength = String(control.value ?? '').trim().length;
+    if (actualLength === 0 || actualLength >= minLength) return null;
+    return { minlength: { requiredLength: minLength, actualLength } };
+  };
+}
+
+/**
+ * GPS coordinates as "lat, lng". Empty values are skipped (the field is optional).
+ * `coordinatesFormat` when the text is not a pair, `coordinatesRange` when the
+ * pair is no real place (latitude beyond ±90 or longitude beyond ±180).
+ */
+export function coordinatesValidator(control: AbstractControl): ValidationErrors | null {
+  const raw: string = control.value ?? '';
+  if (!raw.trim()) return null;
+  const coordinates = parseCoordinates(raw);
+  if (!coordinates) return { coordinatesFormat: true };
+  return isWithinEarthRange(coordinates) ? null : { coordinatesRange: true };
 }
 
 /**

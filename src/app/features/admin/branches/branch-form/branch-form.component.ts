@@ -1,13 +1,13 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, ElementRef, inject, signal, computed, viewChild, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
+import { AbstractControl, ReactiveFormsModule, FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
 import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { forkJoin, Observable, switchMap, tap } from 'rxjs';
 import { BranchService } from '@core/services/branch.service';
 import { ZoneService } from '@core/services/zone.service';
 import { BranchZoneService } from '@core/services/branch-zone.service';
 import { ToastService } from '@shared/services/toast.service';
-import { CreateBranchRequest } from '@models/branch.model';
+import { CreateBranchRequest, ScheduleDay } from '@models/branch.model';
 import { Zone } from '@models/zone.model';
 import { BranchZone } from '@models/branch-zone.model';
 import { BranchAssignmentSave, CityDeliveryConfig, GeoAdminTree } from '@models/geo.model';
@@ -16,9 +16,13 @@ import { GeoAdminService } from '@core/services/geo-admin.service';
 import { BranchZoneDeliveryComponent } from '../branch-zone-delivery/branch-zone-delivery.component';
 import { alignCityConfig } from '../branch-zone-delivery/city-config.util';
 import {
-  PHONE_VE_PATTERN, LANDLINE_VE_PATTERN, COORDINATES_PATTERN,
+  LANDLINE_VE_PATTERN, coordinatesValidator, requiredTrimmedValidator, scrollToFirstFormError,
+  trimmedMinLengthValidator, venezuelanPhoneValidator,
   MAX_BRANCH_NAME_LENGTH, MAX_DESCRIPTION_LENGTH, MAX_ADDRESS_LENGTH,
 } from '@shared/validators/form-validators';
+import { parseCoordinates } from '@shared/utils/coordinates.util';
+import { toVenezuelanLocal } from '@shared/utils/phone.util';
+import { scheduleDayValidator } from './schedule-day.validator';
 
 const DAY_NAMES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
@@ -48,6 +52,9 @@ export class BranchFormComponent implements OnInit {
   private readonly geoAdminService = inject(GeoAdminService);
   private readonly toastService = inject(ToastService);
   private readonly location = inject(Location);
+
+  /** The form element: the first invalid field is searched inside it, not in the whole page. */
+  private readonly formRef = viewChild<ElementRef<HTMLFormElement>>('branchForm');
 
   protected readonly branchId = signal<string | null>(null);
   protected readonly isEditMode = signal(false);
@@ -79,12 +86,13 @@ export class BranchFormComponent implements OnInit {
   });
 
   form: FormGroup = this.fb.group({
-    name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(MAX_BRANCH_NAME_LENGTH)]],
+    name: ['', [requiredTrimmedValidator, trimmedMinLengthValidator(2), Validators.maxLength(MAX_BRANCH_NAME_LENGTH)]],
     description: ['', [Validators.maxLength(MAX_DESCRIPTION_LENGTH)]],
-    address: ['', [Validators.required, Validators.maxLength(MAX_ADDRESS_LENGTH)]],
-    whatsappPhone: ['', [Validators.required, Validators.pattern(PHONE_VE_PATTERN)]],
+    address: ['', [requiredTrimmedValidator, Validators.maxLength(MAX_ADDRESS_LENGTH)]],
+    // Local (04141234567) or international (+584141234567); stored in local form.
+    whatsappPhone: ['', [requiredTrimmedValidator, venezuelanPhoneValidator]],
     landlinePhone: ['', [Validators.pattern(LANDLINE_VE_PATTERN)]],
-    coordinatesRaw: ['', [Validators.pattern(COORDINATES_PATTERN)]],
+    coordinatesRaw: ['', [coordinatesValidator]],
     hasInStoreOilChange: [false],
     isActive: [true],
     schedule: this.fb.array([]),
@@ -108,15 +116,27 @@ export class BranchFormComponent implements OnInit {
   }
 
   private initSchedule(): void {
-    DAY_NAMES.forEach((name, i) => {
-      this.scheduleArray.push(this.fb.group({
-        day: [i],
-        dayName: [name],
-        openTime: ['08:00'],
-        closeTime: ['18:00'],
-        isClosed: [i >= 5],
-      }));
+    DAY_NAMES.forEach((dayName, day) => {
+      this.scheduleArray.push(this.buildDayGroup({ day, dayName, openTime: '08:00', closeTime: '18:00', isClosed: day >= 5 }));
     });
+  }
+
+  private buildDayGroup(day: ScheduleDay): FormGroup {
+    return this.fb.group(
+      {
+        day: [day.day],
+        dayName: [day.dayName],
+        openTime: [day.openTime],
+        closeTime: [day.closeTime],
+        isClosed: [day.isClosed],
+      },
+      { validators: scheduleDayValidator },
+    );
+  }
+
+  /** The day's error shows once one of its times was touched (or a save was tried). */
+  dayError(dayGroup: AbstractControl, error: 'timeMissing' | 'timeOrder'): boolean {
+    return dayGroup.hasError(error) && dayGroup.touched;
   }
 
   private loadZones(): void {
@@ -166,15 +186,7 @@ export class BranchFormComponent implements OnInit {
         // Load schedule
         if (branch.schedule && branch.schedule.length > 0) {
           this.scheduleArray.clear();
-          branch.schedule.forEach(day => {
-            this.scheduleArray.push(this.fb.group({
-              day: [day.day],
-              dayName: [day.dayName],
-              openTime: [day.openTime],
-              closeTime: [day.closeTime],
-              isClosed: [day.isClosed],
-            }));
-          });
+          branch.schedule.forEach((day) => this.scheduleArray.push(this.buildDayGroup(day)));
         }
 
         // Existing assignments, collapsed by default; their trees load in the background.
@@ -299,6 +311,8 @@ export class BranchFormComponent implements OnInit {
   onSubmit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.toastService.error('Revisa los campos marcados en rojo');
+      scrollToFirstFormError(this.formRef()?.nativeElement);
       return;
     }
 
@@ -307,14 +321,16 @@ export class BranchFormComponent implements OnInit {
 
     const formValue = this.form.getRawValue();
 
+    // Optional fields always travel, empty included: leaving them out on an
+    // edit would keep the old value, so a cleared field could never be emptied.
     const data: CreateBranchRequest = {
-      name: formValue.name,
-      description: formValue.description || undefined,
-      address: formValue.address,
-      whatsappPhone: formValue.whatsappPhone,
-      landlinePhone: formValue.landlinePhone || undefined,
+      name: formValue.name.trim(),
+      description: (formValue.description ?? '').trim(),
+      address: formValue.address.trim(),
+      whatsappPhone: toVenezuelanLocal(formValue.whatsappPhone),
+      landlinePhone: (formValue.landlinePhone ?? '').trim(),
       schedule: formValue.schedule,
-      coordinates: this.parseCoordinates(formValue.coordinatesRaw),
+      coordinates: parseCoordinates(formValue.coordinatesRaw),
       hasInStoreOilChange: formValue.hasInStoreOilChange,
       isActive: formValue.isActive,
     };
@@ -330,7 +346,7 @@ export class BranchFormComponent implements OnInit {
         )
         .subscribe({
           next: () => this.finishSave('Sucursal actualizada exitosamente'),
-          error: (error) => this.failSave(error?.error?.message || 'Error al guardar sucursal'),
+          error: (error) => this.failSave(this.serverMessage(error, 'Error al guardar sucursal')),
         });
       return;
     }
@@ -351,7 +367,7 @@ export class BranchFormComponent implements OnInit {
           },
         });
       },
-      error: (error) => this.failSave(error?.error?.message || 'Error al guardar sucursal'),
+      error: (error) => this.failSave(this.serverMessage(error, 'Error al guardar sucursal')),
     });
   }
 
@@ -383,20 +399,18 @@ export class BranchFormComponent implements OnInit {
     this.router.navigate(['/admin/branches']);
   }
 
+  /**
+   * The most specific reason the server gave: the first field error of a
+   * validation failure (e.g. which field was wrong) before its general message.
+   */
+  private serverMessage(error: { error?: { message?: string; errors?: { message?: string }[] } }, fallback: string): string {
+    return error?.error?.errors?.[0]?.message || error?.error?.message || fallback;
+  }
+
   private failSave(message: string): void {
     this.errorMessage.set(message);
     this.toastService.error(message);
     this.isSubmitting.set(false);
-  }
-
-  private parseCoordinates(raw: string): { latitude: number; longitude: number } | undefined {
-    if (!raw || !raw.trim()) return undefined;
-    const parts = raw.split(',').map(p => p.trim());
-    if (parts.length !== 2) return undefined;
-    const lat = parseFloat(parts[0]);
-    const lng = parseFloat(parts[1]);
-    if (isNaN(lat) || isNaN(lng)) return undefined;
-    return { latitude: lat, longitude: lng };
   }
 
   hasError(field: string, error: string): boolean {

@@ -33,7 +33,8 @@ export interface CreateBranchRequest {
   whatsappPhone: string;
   landlinePhone?: string;
   schedule: ScheduleDay[];
-  coordinates?: Coordinates;
+  /** null clears the stored coordinates. */
+  coordinates?: Coordinates | null;
   hasInStoreOilChange?: boolean;
   isActive?: boolean;
 }

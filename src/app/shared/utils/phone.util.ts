@@ -34,6 +34,15 @@ export function toWhatsAppDigits(input: string | null | undefined): string {
   return e164 ? e164.substring(1) : '';
 }
 
+/**
+ * Normalizes any accepted Venezuelan phone format to the local form
+ * (`04XXXXXXXXX`). Returns '' if the input cannot be parsed.
+ */
+export function toVenezuelanLocal(input: string | null | undefined): string {
+  const e164 = toVenezuelanE164(input);
+  return e164 ? '0' + e164.substring(3) : '';
+}
+
 /** True when input matches a valid VE local or international mobile. */
 export function isValidVenezuelanPhone(input: string | null | undefined): boolean {
   return toVenezuelanE164(input) !== '';
