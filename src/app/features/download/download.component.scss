@@ -1,0 +1,34 @@
+.page {
+  @apply min-h-screen flex items-center justify-center px-4 py-12 bg-gray-50 dark:bg-gray-900;
+}
+
+.card {
+  @apply w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-8;
+  @apply flex flex-col items-center text-center gap-4;
+}
+
+.app-icon {
+  @apply w-24 h-24 rounded-2xl shadow-md;
+}
+
+.title {
+  @apply text-2xl font-bold text-gray-900 dark:text-white m-0;
+}
+
+.text {
+  @apply text-sm text-gray-700 dark:text-gray-300 leading-relaxed max-w-sm m-0;
+}
+
+.stores {
+  @apply w-full flex flex-col gap-3 mt-2;
+}
+
+.btn-store {
+  @apply block w-full py-3 px-4 rounded-lg text-white font-medium no-underline transition-colors;
+  background-color: var(--accent-primary, #001d56);
+  &:hover { background-color: var(--accent-hover, #001234); }
+}
+
+.link-web {
+  @apply text-sm text-gray-600 dark:text-gray-400 underline;
+}

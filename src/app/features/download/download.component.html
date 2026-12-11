@@ -1,0 +1,24 @@
+<div class="page">
+  <div class="card">
+    <img class="app-icon" src="/icons/icon-192.png" alt="" width="96" height="96" />
+
+    <h1 class="title">Descarga TuBus Express</h1>
+
+    @if (store) {
+      <p class="text">Te estamos llevando a la tienda. Si no se abre, toca el botón.</p>
+    } @else {
+      <p class="text">Elige la tienda de tu teléfono para instalar la app.</p>
+    }
+
+    <div class="stores">
+      @if (store !== 'ios') {
+        <a class="btn-store" [href]="storeUrls.android" rel="noopener">Google Play</a>
+      }
+      @if (store !== 'android') {
+        <a class="btn-store" [href]="storeUrls.ios" rel="noopener">App Store</a>
+      }
+    </div>
+
+    <a class="link-web" routerLink="/">Seguir en la web</a>
+  </div>
+</div>
