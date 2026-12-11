@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { adminGuard, adminLoginGuard } from './core/guards/admin.guard';
+import { downloadGuard } from './features/download/download.guard';
 
 export const routes: Routes = [
   // Rutas del admin
@@ -508,6 +509,15 @@ export const routes: Routes = [
       import('./features/verify-account-link/verify-account-link.component').then(
         (m) => m.VerifyAccountLinkComponent
       ),
+  },
+  // Enlace de los QR: lleva cada teléfono a su tienda (Google Play o App Store).
+  // Está impreso en material físico: esta ruta no se renombra ni se elimina.
+  {
+    path: 'download',
+    loadComponent: () =>
+      import('./features/download/download.component').then((m) => m.DownloadComponent),
+    canActivate: [downloadGuard],
+    title: 'Descarga la app · TuBus Express',
   },
   {
     path: '**',
