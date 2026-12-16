@@ -1,4 +1,4 @@
-import { Component, DestroyRef, HostListener, OnDestroy, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnDestroy, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, of, switchMap } from 'rxjs';
 import { ANALYTICS } from '@platform';
@@ -65,6 +65,16 @@ export class ZoningModalComponent implements OnDestroy {
   protected readonly hits = signal<GeoSearchHit[] | null>(null);
   protected readonly searching = signal(false);
 
+  /** The municipality just tapped, while the parent checks it. */
+  private readonly pickedMunicipalityId = signal<string | null>(null);
+  /**
+   * The one municipality shown as chosen: the tapped one while it is being
+   * checked, otherwise the customer's current one. Never both at once.
+   */
+  protected readonly highlightedMunicipalityId = computed(() =>
+    this.busy() ? (this.pickedMunicipalityId() ?? this.currentMunicipalityId()) : this.currentMunicipalityId(),
+  );
+
   private readonly search$ = new Subject<string>();
 
   constructor() {
@@ -124,10 +134,13 @@ export class ZoningModalComponent implements OnDestroy {
 
   protected chooseMunicipality(municipality: GeoPlace): void {
     const entry = this.selectedState();
-    if (entry) this.picked.emit({ state: entry.state, municipality });
+    if (!entry) return;
+    this.pickedMunicipalityId.set(municipality.id);
+    this.picked.emit({ state: entry.state, municipality });
   }
 
   protected chooseHit(hit: GeoSearchHit): void {
+    this.pickedMunicipalityId.set(hit.municipality.id);
     this.picked.emit({ state: hit.state, municipality: hit.municipality });
   }
 
@@ -162,6 +175,7 @@ export class ZoningModalComponent implements OnDestroy {
   private start(): void {
     this.step.set('state');
     this.selectedState.set(null);
+    this.pickedMunicipalityId.set(null);
     this.query.set('');
     this.hits.set(null);
     this.searching.set(false);

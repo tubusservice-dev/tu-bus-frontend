@@ -74,11 +74,13 @@ describe('ZoningModalComponent', () => {
     fixture.detectChanges();
   });
 
-  it('titles itself «Elige tu ubicación» and lists the states by name only', () => {
+  it('titles itself «Elige tu ubicación» and lists each state with its municipality count and a few of them', () => {
     expect(el().querySelector('.modal-title')?.textContent).toContain('Elige tu ubicación');
-    const names = buttons('app-zoning-state-step .zone-btn').map((b) => b.textContent!.trim());
-    expect(names).toEqual(['Carabobo', 'Miranda']);
-    expect(el().textContent).not.toContain('Bejuma, Guacara');
+    const rows = buttons('app-zoning-state-step .state-row');
+    const text = (row: HTMLElement, selector: string) => row.querySelector(selector)!.textContent!.trim();
+    expect(rows.map((r) => text(r, '.zone-btn__name'))).toEqual(['Carabobo', 'Miranda']);
+    expect(rows.map((r) => text(r, '.state-row__count'))).toEqual(['3 municipios', '0 municipios']);
+    expect(text(rows[0], '.state-row__hint')).toBe('Bejuma, Guacara');
   });
 
   it('shows what each municipality gets, and reports the pick with its state', () => {
@@ -147,6 +149,27 @@ describe('ZoningModalComponent', () => {
     const municipality = buttons('.zone-btn--current');
     expect(municipality.length).toBe(1);
     expect(municipality[0].textContent).toContain('Montalbán');
+  });
+
+  it('while a pick is checked, highlights only the tapped municipality, and the current one again if it fails', () => {
+    host.hasLocation.set(true);
+    host.currentStateId.set('car');
+    host.currentMunicipalityId.set('val');
+    fixture.detectChanges();
+    click(buttons('app-zoning-state-step .zone-btn')[0]);
+
+    click(buttons('app-zoning-municipality-step .zone-btn')[2]);
+    host.busy.set(true);
+    fixture.detectChanges();
+    const highlighted = buttons('.zone-btn--current');
+    expect(highlighted.length).toBe(1);
+    expect(highlighted[0].textContent).toContain('Bejuma');
+
+    host.busy.set(false);
+    fixture.detectChanges();
+    const restored = buttons('.zone-btn--current');
+    expect(restored.length).toBe(1);
+    expect(restored[0].textContent).toContain('Valencia');
   });
 
   it('highlights nothing without a location', () => {

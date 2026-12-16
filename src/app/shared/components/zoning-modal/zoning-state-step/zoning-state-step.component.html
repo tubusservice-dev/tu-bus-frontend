@@ -42,11 +42,11 @@
     <p class="no-results">Todavía no atendemos ese municipio.</p>
   }
 } @else {
-  <div class="zone-grid">
+  <div class="state-list">
     @for (entry of states(); track entry.state.id) {
       <button
         type="button"
-        class="zone-btn"
+        class="zone-btn state-row"
         [class.zone-btn--current]="entry.state.id === currentStateId()"
         [attr.aria-current]="entry.state.id === currentStateId() ? 'true' : null"
         (click)="stateSelected.emit(entry)"
@@ -56,7 +56,16 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z" />
           </svg>
         </span>
-        <span class="zone-btn__name">{{ entry.state.name }}</span>
+        <span class="zone-btn__text">
+          <span class="state-row__head">
+            <span class="zone-btn__name">{{ entry.state.name }}</span>
+            <span class="state-row__count">{{ municipalityCount(entry) }}</span>
+          </span>
+          <span class="zone-btn__meta state-row__hint">{{ entry.hint }}</span>
+        </span>
+        <svg class="state-row__chevron" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+        </svg>
       </button>
     }
   </div>

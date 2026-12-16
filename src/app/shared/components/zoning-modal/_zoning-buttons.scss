@@ -1,33 +1,40 @@
 // Buttons and grids shared by the steps of the zoning modal. Each step is its
 // own component (styles are scoped), so they @use this partial.
 
-// Two columns from 380 dp up; one below, where two would squeeze the longer
-// names onto three lines.
-.zone-grid {
-  @apply grid grid-cols-2 gap-2;
-
-  @media (max-width: 379px) {
-    @apply grid-cols-1;
-  }
-}
-
 // Each municipality carries a delivery badge: one column on phones, where half
 // a row is too narrow for it, two from tablets up (the modal widens there).
 .zone-list {
   @apply grid grid-cols-1 sm:grid-cols-2 gap-2;
 }
 
+@mixin zone-btn-highlight {
+  border-color: var(--accent-primary);
+  background-color: var(--bg-secondary);
+  box-shadow: 0 0 0 1px var(--accent-primary);
+}
+
+@mixin zone-btn-highlight-dark {
+  border-color: var(--tubus-text-accent, #4d94ff);
+  background-color: #111827;
+}
+
 // `--current`: the customer's own state or municipality, shown as if hovered.
+// Hover only where a pointer really hovers: touch screens (iOS above all) keep
+// :hover on the last tapped button, which then looked selected next to the
+// current one.
 .zone-btn {
   @apply flex items-center gap-2.5 w-full px-3 py-2.5 rounded-xl border-2 text-left transition-all duration-200;
   background-color: var(--bg-primary);
-  border-color: var(--border-primary);
+  border-color: var(--border-color);
 
-  &:hover,
   &--current {
-    border-color: var(--accent-primary);
-    background-color: var(--bg-secondary);
-    box-shadow: 0 0 0 1px var(--accent-primary);
+    @include zone-btn-highlight;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      @include zone-btn-highlight;
+    }
   }
 
   &:active {
@@ -83,10 +90,14 @@
     background-color: #1f2937;
     border-color: #374151;
 
-    &:hover,
     &--current {
-      border-color: var(--tubus-text-accent, #4d94ff);
-      background-color: #111827;
+      @include zone-btn-highlight-dark;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        @include zone-btn-highlight-dark;
+      }
     }
 
     &__name {

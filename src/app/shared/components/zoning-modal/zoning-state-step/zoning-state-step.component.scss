@@ -12,3 +12,38 @@
   @apply text-center text-sm py-6;
   color: var(--text-secondary);
 }
+
+// One row per state: name, how many municipalities have service and a few of
+// them, so a single state does not sit alone in half a row.
+.state-list {
+  @apply flex flex-col gap-2;
+}
+
+.state-row {
+  @apply py-2;
+
+  &__head {
+    @apply flex items-baseline justify-between gap-2;
+  }
+
+  &__count {
+    @apply flex-shrink-0 text-xs;
+    color: var(--text-secondary);
+  }
+
+  &__hint {
+    @apply truncate;
+  }
+
+  &__chevron {
+    @apply flex-shrink-0 w-4 h-4;
+    color: var(--text-secondary);
+  }
+}
+
+:host-context(.dark) .state-row {
+  &__count,
+  &__chevron {
+    color: #9ca3af;
+  }
+}

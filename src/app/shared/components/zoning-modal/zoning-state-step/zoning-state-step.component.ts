@@ -3,9 +3,10 @@ import { GeoCoverageState, GeoSearchHit } from '@models/geo.model';
 import { SearchInputComponent } from '../../search-input/search-input.component';
 
 /**
- * First step of the zoning modal: the states with service, by name only (a
- * state can have many municipalities), and a search box that jumps straight
- * to a municipality. Presentational: the modal owns the data and the search.
+ * First step of the zoning modal: one row per state with service (its name,
+ * how many municipalities have it and a few of them) and a search box that
+ * jumps straight to a municipality. Presentational: the modal owns the data
+ * and the search.
  */
 @Component({
   selector: 'app-zoning-state-step',
@@ -28,4 +29,9 @@ export class ZoningStateStepComponent {
   readonly queryChange = output<string>();
   readonly stateSelected = output<GeoCoverageState>();
   readonly hitSelected = output<GeoSearchHit>();
+
+  protected municipalityCount(entry: GeoCoverageState): string {
+    const n = entry.municipalities.length;
+    return n === 1 ? '1 municipio' : `${n} municipios`;
+  }
 }

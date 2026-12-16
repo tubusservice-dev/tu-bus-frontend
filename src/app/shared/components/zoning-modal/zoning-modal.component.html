@@ -23,7 +23,7 @@
         @if (step() === 'municipality' && selectedState(); as entry) {
           <app-zoning-municipality-step
             [entry]="entry"
-            [currentMunicipalityId]="currentMunicipalityId()"
+            [currentMunicipalityId]="highlightedMunicipalityId()"
             (municipalitySelected)="chooseMunicipality($event)"
             (back)="backToStates()"
           />
@@ -50,7 +50,7 @@
               [searching]="searching()"
               [query]="query()"
               [currentStateId]="currentStateId()"
-              [currentMunicipalityId]="currentMunicipalityId()"
+              [currentMunicipalityId]="highlightedMunicipalityId()"
               (queryChange)="onQuery($event)"
               (stateSelected)="chooseState($event)"
               (hitSelected)="chooseHit($event)"
